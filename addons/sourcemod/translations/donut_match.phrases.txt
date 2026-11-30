@@ -22,6 +22,44 @@
         "en" "{green}[DonutMatch]{white} All players are here! The captains' knife round is starting."
         "ru" "{green}[DonutMatch]{white} Все игроки в сборе! Начинается ножевой раунд капитанов."
     }
+    "MixCaptainSelectionStarted"
+    {
+        "en" "{green}[DonutMatch]{white} Choose T or CT to become a captain."
+        "ru" "{green}[DonutMatch]{white} Выберите T или CT, чтобы стать капитаном."
+    }
+    "MixCaptainSelectionCountdown"
+    {
+        #format "{1:d}"
+        "en" "Captain selection ends in {1} seconds"
+        "ru" "До окончания выбора капитанов: {1} сек."
+    }
+    "MixCaptainSelfSelected"
+    {
+        #format "{1:s},{2:s}"
+        "en" "{green}[DonutMatch]{white} {2} volunteered as the {1} captain."
+        "ru" "{green}[DonutMatch]{white} {2} выбрался капитаном стороны {1}."
+    }
+    "MixCaptainAutoSelected"
+    {
+        #format "{1:s},{2:s}"
+        "en" "{green}[DonutMatch]{white} {2} was automatically selected as the {1} captain."
+        "ru" "{green}[DonutMatch]{white} {2} автоматически назначен капитаном стороны {1}."
+    }
+    "MixCaptainSideTaken"
+    {
+        "en" "{green}[DonutMatch]{white} A captain for this side has already been selected."
+        "ru" "{green}[DonutMatch]{white} Капитан этой стороны уже выбран."
+    }
+    "MixCaptainSideLocked"
+    {
+        "en" "{green}[DonutMatch]{white} You cannot change sides during captain selection."
+        "ru" "{green}[DonutMatch]{white} Во время выбора капитанов нельзя менять сторону."
+    }
+    "MixCaptainSelfPickDisabled"
+    {
+        "en" "{green}[DonutMatch]{white} Self-selecting as a captain is disabled."
+        "ru" "{green}[DonutMatch]{white} Самостоятельный выбор капитаном отключён."
+    }
     "MatchOver"
     {
         "en" "{green}[DonutMatch]{white} MATCH OVER!"
@@ -37,6 +75,12 @@
     {
         "en" "{green}[DonutMatch]{white} TIE! Overtime is starting!"
         "ru" "{green}[DonutMatch]{white} НИЧЬЯ! Начинается овертайм!"
+    }
+    "OvertimeStartsHint"
+    {
+        #format "{1:d}"
+        "en" "Overtime starts in: {1}..."
+        "ru" "Овертайм начнётся через: {1}..."
     }
     "OvertimeVoteStarted"
     {
@@ -291,27 +335,11 @@
         "en" "{green}[DonutMatch]{white} Last match {1} {olive}[{2}-{3}]{white} {4} (mode {5})."
         "ru" "{green}[DonutMatch]{white} Последний матч {1} {olive}[{2}-{3}]{white} {4} (режим {5})."
     }
-    "DamageReports"
+    "DeathDamage"
     {
-        "en" "{green}[DonutMatch]{white} Damage reports are available during a live match."
-        "ru" "{green}[DonutMatch]{white} Отчет об уроне доступен во время live-матча."
-    }
-    "DamageHits"
-    {
-        #format "{1:s},{2:d},{3:d}"
-        "en" "Damage: you -> {1}: {2} ({3} hits)"
-        "ru" "Урон: вы -> {1}: {2} ({3} попад.)"
-    }
-    "DamageHits2"
-    {
-        #format "{1:s},{2:d},{3:d}"
-        "en" "Damage: {1} -> you: {2} ({3} hits)"
-        "ru" "Урон: {1} -> вы: {2} ({3} попад.)"
-    }
-    "DamageNo"
-    {
-        "en" "Damage: no hits have been recorded this round."
-        "ru" "Урон: в этом раунде попаданий пока нет."
+        #format "{1:d},{2:d},{3:s},{4:d},{5:d}"
+        "en" "{green}[{1} / {2} hits]{white} to {red}[{4} / {5} hits] {lightgreen}— {3}"
+        "ru" "{green}[{1} / {2} hits]{white} to {red}[{4} / {5} hits] {lightgreen}— {3}"
     }
     "WeaponPurchases"
     {
@@ -336,8 +364,8 @@
     "TeamMoneyNamed"
     {
         #format "{1:s}"
-        "en" "{1} team money:"
-        "ru" "Деньги команды {1}:"
+        "en" "{1}{white} team money:"
+        "ru" "{white}Деньги команды {1}:"
     }
     "MatchNotLive"
     {
@@ -849,8 +877,8 @@
     "TeammateMoney"
     {
         #format "{1:s},{2:d}"
-        "en" "{1}: ${2}"
-        "ru" "{1}: ${2}"
+        "en" "{green}{1}{lightgreen} ->{white} ${2}"
+        "ru" "{green}{1}{lightgreen} ->{white} ${2}"
     }
     "WarSeriesMapPoolTooSmall"
     {

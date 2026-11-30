@@ -5,6 +5,8 @@
 
 #include <sdktools>
 
+#define DONUTMATCH_MATCHPLAYER_REF_MARKER 0x40000000
+
 /** Режим, в котором проводится матч. */
 enum GameMode
 {
@@ -429,8 +431,8 @@ methodmap DonutMatch < Handle
      * Меняет местами игроков команд T и CT, счёт и названия команд.
      *
      * @return true, если стороны переключены; иначе false.
-     * @note Возвращает false, если режим не задан, идёт ножевой раунд или драфт Mix, голосование за формат War,
-     *       либо выполняется переход/голосование за карту.
+     * @note Возвращает false, если режим не задан, идёт выбор капитанов, ножевой раунд или драфт Mix,
+     *       голосование за формат War, либо выполняется переход/голосование за карту.
      */
     public native bool SwapTeams();
     /**
@@ -758,14 +760,19 @@ methodmap MatchPlayer < Handle
     /**
      * Создаёт объект-обёртку для индекса игрока.
      *
-     * @param client Индекс игрока на сервере.
-     * @return Объект для чтения данных и управления этим игроком.
+     * @param client Индекс подключённого игрока на сервере.
+     * @return Объект для чтения данных и управления этим игроком. Объект хранит UserID игрока,
+     *         поэтому после отключения он не начнёт ссылаться на другого игрока, занявшего тот же слот.
      */
-    public MatchPlayer(int client) { return view_as<MatchPlayer>(client); }
+    public MatchPlayer(int client)
+    {
+        return view_as<MatchPlayer>(client >= 1 && client <= MaxClients && IsClientInGame(client)
+            ? DONUTMATCH_MATCHPLAYER_REF_MARKER + GetClientUserId(client) : 0);
+    }
     /**
      * Проверяет, подключён ли игрок и является ли он человеком.
      *
-     * @return true, если индекс относится к подключённому игроку; иначе false.
+     * @return true, если сохранённый UserID всё ещё принадлежит подключённому игроку; иначе false.
      */
     public native bool IsValid();
     /**
@@ -826,7 +833,12 @@ methodmap MatchPlayer < Handle
      * Переводит игрока за указанную сторону WAR через API DonutMatch.
      * @param team Команда: CS_TEAM_T, CS_TEAM_CT или CS_TEAM_SPECTATOR.
      * @return true, если переход выполнен или игрок уже находится в этой команде; иначе false.
-     * @note Во время активной серии перевод выполняется только на свободное место этой команды.
+     * @note Перевод доступен в ReadySystem, Warmup, Live и Overtime; во время переходных состояний он отклоняется.
+     * @note Во время Live/Overtime нельзя переводить игрока в наблюдатели.
+     * @note Во время голосования капитанов War нельзя менять состав команд.
+     * @note Нельзя отдельно переводить назначенного капитана War в другую команду; для смены сторон используйте SwapTeams().
+     * @note Во время активной серии перевод выполняется только на свободное место этой команды,
+     *       принадлежащее игроку, который покинул сервер.
      */
     public native bool MoveToTeam(int team);
     /**
