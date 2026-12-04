@@ -87,6 +87,11 @@
         "en" "{green}[DonutMatch]{white} The match is tied. Vote on whether to start overtime."
         "ru" "{green}[DonutMatch]{white} Ничья. Проголосуйте, начинать ли овертайм."
     }
+    "SubstitutionDuringOvertimeVote"
+    {
+        "en" "{green}[DonutMatch]{white} Substitutions are disabled while the overtime vote is active."
+        "ru" "{green}[DonutMatch]{white} Замены отключены во время голосования за овертайм."
+    }
     "PauseNotLive"
     {
         "en" "{green}[DonutMatch]{white} A tactical pause can only be requested during a live round."
@@ -874,6 +879,11 @@
         "en" "{green}[DonutMatch]{white} This substitution request is no longer valid."
         "ru" "{green}[DonutMatch]{white} Запрос на замену уже не актуален."
     }
+    "SubstitutionDeferred"
+    {
+        "en" "{green}[DonutMatch]{white} The substitution was accepted and will be completed after the round transition."
+        "ru" "{green}[DonutMatch]{white} Замена принята и будет выполнена после перехода между раундами."
+    }
     "TeammateMoney"
     {
         #format "{1:s},{2:d}"
@@ -930,6 +940,11 @@
     {
         "en" "{green}[DonutMatch]{white} A series captain is unavailable or both captains are on the same side. The series was cancelled to avoid an incorrect result."
         "ru" "{green}[DonutMatch]{white} Капитан серии недоступен или оба капитана находятся за одну сторону. Серия отменена, чтобы не засчитать неверный результат."
+    }
+    "WarSeriesCaptainWaiting"
+    {
+        "en" "{green}[DonutMatch]{white} The series is preserved. Waiting for a connected player from the same team to take the captain role."
+        "ru" "{green}[DonutMatch]{white} Серия сохранена. Ожидаем игрока из той же команды для назначения капитаном."
     }
     "WarSeriesWinner"
     {
