@@ -853,6 +853,16 @@
         "en" "Could not prepare the captains' knife round."
         "ru" "Не удалось подготовить ножевой раунд капитанов."
     }
+    "Reset_MatchRestartTimeout"
+    {
+        "en" "The server did not confirm a start restart. The match was cancelled."
+        "ru" "Сервер не подтвердил стартовый рестарт. Матч отменён."
+    }
+    "Reset_WarSeriesRestartTimeout"
+    {
+        "en" "The server did not confirm a start restart. The current map is back to Ready; the series score is preserved."
+        "ru" "Сервер не подтвердил стартовый рестарт. Текущая карта возвращена к готовности, счёт серии сохранён."
+    }
     "Reset_PickCancelled"
     {
         "en" "Player selection was cancelled."
