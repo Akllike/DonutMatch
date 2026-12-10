@@ -1,5 +1,6 @@
 <p align="center">
-  <img src="./docs/assets/donutmatch-thanks.webp" alt="DonutMatch: пончик на Mirage" width="100%">
+  <img width="1040" height="416" alt="donutmatch-thanks" src="https://github.com/user-attachments/assets/6260d9c0-3ba2-4595-a7ac-c2c80b9a67bb" />
+
 </p>
 
 <h1 align="center">Спасибо, что играете с DonutMatch!</h1>
