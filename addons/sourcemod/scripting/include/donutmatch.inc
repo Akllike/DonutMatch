@@ -78,77 +78,97 @@ enum WarVetoAction
  * Вызывается при изменении готовности подключённого игрока-человека.
  * Для ботов и при очистке готовности во время отключения вызов не отправляется.
  *
- * @param client        Индекс игрока.
- * @param ready         true — игрок готов; false — не готов.
+ * @param client Индекс игрока.
+ * @param ready true — игрок готов; false — не готов.
  */
 forward void DonutMatch_OnPlayerReady(int client, bool ready);
 
-/** Вызывается, когда участник активного матча отмечается как AFK или возвращается к активности.
+/**
+ * Вызывается, когда участник активного матча отмечается как AFK или возвращается к активности.
  *
  * @param client Индекс игрока.
- * @param afk    true, если игрок отмечен как AFK; false, если он вернулся к активности.
+ * @param afk true, если игрок отмечен как AFK; false, если он вернулся к активности.
  */
 forward void DonutMatch_OnPlayerAFK(int client, bool afk);
 
-/** Вызывается при начале или завершении активной паузы. */
+/**
+ * Вызывается при включении или снятии активной паузы.
+ * При снятии передаёт причину и инициатора исходной паузы.
+ *
+ * @param paused true — пауза включена; false — снята.
+ * @param reason Причина паузы: Pause_Tactical, Pause_OvertimeVote или Pause_API.
+ * @param team Сторона, запросившая паузу: CS_TEAM_T, CS_TEAM_CT или CS_TEAM_NONE, если стороны нет.
+ * @param requesterUserId UserID инициатора; 0, если паузу запросил не игрок.
+ */
 forward void DonutMatch_OnPauseChanged(bool paused, MatchPauseReason reason, int team, int requesterUserId);
 
-/** Вызывается при постановке tactical pause в очередь на следующий раунд.
+/**
+ * Вызывается при постановке тактической паузы в очередь на следующий раунд.
  *
  * @param team Команда: 2 — T, 3 — CT; 0 при запросе через API.
  * @param requesterUserId UserID игрока; 0 при запросе через API.
- * @param apiRequest true, если пауза запрошена через native.
+ * @param apiRequest true, если пауза запрошена через натив.
  * @param pausesRemaining Сколько тактических пауз осталось у команды после этой заявки; 0 для API.
  */
 forward void DonutMatch_OnPauseRequested(int team, int requesterUserId, bool apiRequest, int pausesRemaining);
 
 /**
- * Вызывается после обновления счёта раунда.
+ * Вызывается после расчёта счёта раунда.
  *
- * @param scoreT        Текущий счёт террористов.
- * @param scoreCT       Текущий счёт спецназа.
- * @param winnerTeam    Номер победившей команды: 2 — террористы, 3 — спецназ.
+ * @param scoreT Текущий счёт стороны T.
+ * @param scoreCT Текущий счёт стороны CT.
+ * @param winnerTeam Игровая сторона победителя. Для раунда без победившей стороны возможно иное значение.
+ * @note При смене сторон в овертайме счёт и сторона победителя передаются уже после смены сторон.
  */
 forward void DonutMatch_OnRoundScore(int scoreT, int scoreCT, int winnerTeam);
 
 /**
- * Вызывается при начале матча.
+ * Вызывается один раз при начале первого игрового раунда карты, после подтверждения начальных рестартов.
  *
- * @param data          Массив: [режим, число игроков, игроки[MAXPLAYERS], команды[MAXPLAYERS], формат War].
- *                      Индексы игроков начинаются с data[2], команды — с data[2 + MAXPLAYERS].
- *                      Формат находится в data[2 + MAXPLAYERS * 2]: WarSeries_Unknown для Mix,
- *                      либо WarSeries_Classic/BO1/BO3/BO5 для War.
- * @param dataSize      Размер массива в ячейках: 3 + MAXPLAYERS * 2.
+ * @param data Данные состава: в data[0] — режим, в data[1] — число игроков,
+ *             с data[2] — индексы игроков, с data[2 + MAXPLAYERS] — их стороны.
+ *             В data[2 + MAXPLAYERS * 2] — формат War; для Mix это WarSeries_Unknown.
+ * @param dataSize Размер массива: 3 + MAXPLAYERS * 2 ячеек.
  */
 forward void DonutMatch_OnMatchStart(const any[] data, int dataSize);
 
 /**
  * Вызывается при завершении матча.
  *
- * @param data          Массив результата: [режим, счёт T, счёт CT, формат War].
+ * @param data Массив результата: [режим, счёт T, счёт CT, формат War].
  *                      Формат находится в data[3]: WarSeries_Unknown для Mix,
  *                      либо WarSeries_Classic/BO1/BO3/BO5 для War.
- * @param dataSize      Размер массива: 4 ячейки.
+ * @param dataSize Размер массива: 4 ячейки.
  */
 forward void DonutMatch_OnMatchEnd(const any[] data, int dataSize);
 
 /**
- * Вызывается при сбросе матча, если до сброса система находилась не в State_ReadySystem.
- * Не заменяет DonutMatch_OnMatchEnd: может вызываться при отмене или принудительном сбросе матча.
+ * Вызывается во время сброса, до окончательной очистки, если исходное состояние не State_ReadySystem.
+ * Не заменяет DonutMatch_OnMatchEnd. Для чтения очищенного состояния используйте DonutMatch_OnMatchResetComplete.
  *
- * @param reason        Причина сброса.
+ * @param reason Читаемый текст причины. Не используйте его как машиночитаемый ключ.
  */
 forward void DonutMatch_OnMatchReset(const char[] reason);
 
 /**
+ * Вызывается после очистки матча и перевода в ReadySystem.
+ *
+ * @param reason Текст причины для журнала.
+ * @param reasonCode Стабильный ключ причины сброса (пусто, если ключ не задан).
+ * @param warSeriesPreserved Сохранена ли активная War-серия.
+ */
+forward void DonutMatch_OnMatchResetComplete(const char[] reason, const char[] reasonCode, bool warSeriesPreserved);
+
+/**
  * Вызывается после установленного числа раундов основного времени перед сменой сторон.
  *
- * @param scoreT        Счёт террористов перед сменой сторон.
- * @param scoreCT       Счёт спецназа перед сменой сторон.
+ * @param scoreT Счёт террористов перед сменой сторон.
+ * @param scoreCT Счёт спецназа перед сменой сторон.
  */
 forward void DonutMatch_OnHalfTime(int scoreT, int scoreCT);
 
-/** Вызывается при изменении числа раундов за сторону в основном времени.
+/**
+ * Вызывается при изменении числа раундов за сторону в основном времени.
  *
  * @param oldRoundsPerHalf Предыдущее значение.
  * @param newRoundsPerHalf Новое значение.
@@ -156,8 +176,8 @@ forward void DonutMatch_OnHalfTime(int scoreT, int scoreCT);
 forward void DonutMatch_OnRoundsPerHalfChanged(int oldRoundsPerHalf, int newRoundsPerHalf);
 
 /**
- * Вызывается после завершения серии из трех рестартов в начале матча
- * и после смены сторон на перерыве.
+ * Вызывается после завершения настроенной серии рестартов при старте матча,
+ * старте овертайма или смене сторон.
  */
 forward void DonutMatch_OnRestartsCompleted();
 
@@ -169,43 +189,43 @@ forward void DonutMatch_OnOvertime();
 /**
  * Подробное событие перерыва основного времени или овертайма. Вызывается до смены сторон.
  *
- * @param mode          Режим матча.
- * @param players       Массив индексов активных игроков состава.
- * @param playerCount   Количество игроков в массиве.
- * @param overtime      true для перерыва овертайма; false для основного времени.
- * @param scoreT        Счёт террористов перед сменой сторон.
- * @param scoreCT       Счёт спецназа перед сменой сторон.
+ * @param mode Режим матча.
+ * @param players Массив индексов активных игроков состава.
+ * @param playerCount Количество игроков в массиве.
+ * @param overtime true для перерыва овертайма; false для основного времени.
+ * @param scoreT Счёт террористов перед сменой сторон.
+ * @param scoreCT Счёт спецназа перед сменой сторон.
  */
 forward void DonutMatch_OnMatchHalfTime(GameMode mode, const int[] players, int playerCount, bool overtime, int scoreT, int scoreCT);
 
 /**
- * Вызывается после того, как игрок согласился на замену, но до смены команд.
- * Верните Plugin_Continue, чтобы разрешить замену; любое другое значение Action отменит её.
+ * Вызывается после принятия заявки на замену, до перевода игроков.
  *
- * @param client        Игрок, запросивший замену и покидающий состав.
- * @param target        Игрок, входящий в состав.
+ * @param client Индекс игрока, который должен покинуть состав.
+ * @param target Индекс игрока, который должен войти в состав.
+ * @return Plugin_Continue разрешает замену; любое другое итоговое значение Action отменяет её.
  */
 forward Action DonutMatch_OnPlayerReplacePre(int client, int target);
 
 /**
  * Вызывается после успешной замены и обновления внутреннего состава.
  *
- * @param client        Игрок, запросивший замену и покинувший состав.
- * @param target        Игрок, вошедший в состав.
+ * @param client Игрок, запросивший замену и покинувший состав.
+ * @param target Игрок, вошедший в состав.
  */
 forward void DonutMatch_OnPlayerReplacePost(int client, int target);
 
-/** 
+/**
  * Вызывается при переходе матча в другое состояние.
- * 
+ *
  * @param oldState Предыдущее состояние.
  * @param newState Новое состояние.
  */
 forward void DonutMatch_OnStateChanged(MatchState oldState, MatchState newState);
 
-/** 
+/**
  * Вызывается при изменении счёта, в том числе при смене сторон или сбросе.
- * 
+ *
  * @param scoreT Текущий счёт команды террористов.
  * @param scoreCT Текущий счёт команды спецназа.
  */
@@ -215,60 +235,60 @@ forward void DonutMatch_OnScoreChanged(int scoreT, int scoreCT);
  * Вызывается после полной смены сторон команд T и CT.
  * К этому моменту игроки, счёт, названия команд и свободные слоты замен уже обновлены.
  *
- * @param scoreT  Текущий счёт команды T после смены сторон.
+ * @param scoreT Текущий счёт команды T после смены сторон.
  * @param scoreCT Текущий счёт команды CT после смены сторон.
  */
 forward void DonutMatch_OnTeamsSwapped(int scoreT, int scoreCT);
 
-/** 
+/**
  * Вызывается, когда игрок добавлен в состав или исключён из него.
- * 
+ *
  * @param client Индекс игрока.
  * @param team Команда игрока после изменения: 2 — террористы, 3 — спецназ, 0 — игрок исключён.
  * @param added true, если игрок добавлен; false, если исключён.
  */
 forward void DonutMatch_OnRosterChanged(int client, int team, bool added);
 
-/** 
+/**
  * Вызывается после изменения отображаемого названия команды.
- * 
+ *
  * @param team Команда: 2 — террористы, 3 — спецназ.
  * @param name Новое название команды.
  * @param actor Индекс капитана, изменившего название.
  */
 forward void DonutMatch_OnTeamNameChanged(int team, const char[] name, int actor);
 
-/** 
+/**
  * Вызывается после успешного выбора игрока в драфте Mix.
- * 
+ *
  * @param picker Индекс капитана, сделавшего выбор.
  * @param picked Индекс выбранного игрока.
  * @param team Команда, в которую добавлен игрок: 2 — террористы, 3 — спецназ.
  */
 forward void DonutMatch_OnDraftPick(int picker, int picked, int team);
 
-/** 
- * Вызывается после завершения голосования за овертайм.
- * 
- * @param yesVotes Количество голосов «Да».
- * @param noVotes Количество голосов «Нет».
- * @param eligibleVotes Количество игроков, допущенных к голосованию.
- * @param passed true, если порог голосов за овертайм достигнут.
+/**
+ * Вызывается после подсчёта голосов, до перехода в овертайм или завершения матча.
+ *
+ * @param yesVotes Число голосов «За».
+ * @param noVotes Число голосов «Против».
+ * @param eligibleVotes Число игроков, допущенных к голосованию.
+ * @param passed Итоговое решение с учётом настройки овертаймов: true — играть, false — завершить матч.
  */
 forward void DonutMatch_OnOvertimeVoteFinished(int yesVotes, int noVotes, int eligibleVotes, bool passed);
 
-/** 
+/**
  * Вызывается для каждой сформированной записи журнала JSONL.
- * 
+ *
  * @param eventName Название события.
  * @param timestamp Время события в Unix-формате.
  * @param fields Фрагмент JSON с полями события.
  */
 forward void DonutMatch_OnLogEvent(const char[] eventName, int timestamp, const char[] fields);
 
-/** 
+/**
  * Вызывается после успешного сохранения результата матча в SQL-базе.
- * 
+ *
  * @param map Название карты.
  * @param mode Режим завершённого матча.
  * @param playersPerSide Количество игроков в каждой команде.
@@ -282,47 +302,49 @@ forward void DonutMatch_OnDatabaseResultSaved(const char[] map, GameMode mode, i
 /**
  * Вызывается после успешной проверки пула карт и до первого шага veto.
  *
- * @param mode          Формат серии.
- * @param mapsToWin     Количество победных карт, необходимое для завершения серии.
- * @param bestOf        Максимальное количество карт в серии (1, 3 или 5).
+ * @param mode Формат серии.
+ * @param mapsToWin Количество победных карт, необходимое для завершения серии.
+ * @param bestOf Максимальное количество карт в серии (1, 3 или 5).
  */
 forward void DonutMatch_OnWarSeriesStart(WarSeriesMode mode, int mapsToWin, int bestOf);
 
 /**
  * Вызывается после каждого успешного выбора или бана карты.
  *
- * @param team          Команда, сделавшая выбор.
- * @param action        Выполненное действие.
- * @param mapName       Название выбранной или забаненной карты.
- * @param step          Номер шага veto, начиная с 1.
- * @param stepCount     Общее количество шагов veto.
- * @param client        Индекс капитана; 0, если действие выполнено автоматически.
- * @param automatic     true, если решение принято автоматически.
+ * @param team Команда, сделавшая выбор.
+ * @param action Выполненное действие.
+ * @param mapName Название выбранной или забаненной карты.
+ * @param step Номер шага veto, начиная с 1.
+ * @param stepCount Общее количество шагов veto.
+ * @param client Индекс капитана; 0, если действие выполнено автоматически.
+ * @param automatic true, если решение принято автоматически.
  */
 forward void DonutMatch_OnWarVetoChoice(WarSeriesTeam team, WarVetoAction action, const char[] mapName, int step, int stepCount, int client, bool automatic);
 
-/** Вызывается после формирования порядка карт; итоговый список доступен через DonutMatch.WarSeriesMaps(). */
+/**
+ * Вызывается после формирования порядка карт; итоговый список доступен через DonutMatch.WarSeriesMaps().
+ */
 forward void DonutMatch_OnWarSeriesVetoComplete();
 
 /**
  * Вызывается после завершения карты серии.
  *
- * @param mapIndex      Нулевой индекс завершённой карты.
- * @param mapName       Название карты.
- * @param winner        Победитель карты или WarSeries_None при ничьей.
- * @param scoreT        Итоговый счёт террористов.
- * @param scoreCT       Итоговый счёт спецназа.
- * @param teamAWins     Победы команды A после завершения карты.
- * @param teamBWins     Победы команды B после завершения карты.
+ * @param mapIndex Нулевой индекс завершённой карты.
+ * @param mapName Название карты.
+ * @param winner Победитель карты или WarSeries_None при ничьей.
+ * @param scoreT Итоговый счёт террористов.
+ * @param scoreCT Итоговый счёт спецназа.
+ * @param teamAWins Победы команды A после завершения карты.
+ * @param teamBWins Победы команды B после завершения карты.
  */
 forward void DonutMatch_OnWarSeriesMapEnd(int mapIndex, const char[] mapName, WarSeriesTeam winner, int scoreT, int scoreCT, int teamAWins, int teamBWins);
 
 /**
- * Вызывается после завершения серии, до очистки её состояния.
+ * Вызывается при завершении серии, до очистки её состояния.
  *
- * @param winner        Победитель серии.
- * @param teamAWins     Количество побед команды A.
- * @param teamBWins     Количество побед команды B.
+ * @param winner WarSeries_TeamA или WarSeries_TeamB; WarSeries_None при равном числе побед.
+ * @param teamAWins Число карт, выигранных командой A.
+ * @param teamBWins Число карт, выигранных командой B.
  */
 forward void DonutMatch_OnWarSeriesEnd(WarSeriesTeam winner, int teamAWins, int teamBWins);
 
@@ -337,9 +359,10 @@ methodmap DonutMatch < Handle
      */
     public DonutMatch() { return view_as<DonutMatch>(0); }
     /**
-     * Проверяет, идёт ли сейчас игровой матч.
+     * Проверяет, началась ли игра и находится ли матч в Live или овертайме.
      *
-     * @return true, если матч находится в игровом состоянии.
+     * @return true после подтверждения стартовых рестартов в Live или овертайме; иначе false.
+     * @note Внутреннее состояние State_Live может устанавливаться раньше. Перерыв между половинами уже начатого матча не меняет этот результат.
      */
     public native bool IsLive();
     /**
@@ -356,11 +379,13 @@ methodmap DonutMatch < Handle
     public native GameMode Mode();
     /**
      * Возвращает выбранный формат текущего War-матча.
+     *
      * @return WarSeries_Classic или WarSeries_BO1/BO3/BO5; Unknown, если формат ещё не выбран или режим не War.
      */
     public native WarSeriesMode WarMatchFormat();
     /**
      * Возвращает формат последнего завершённого матча War.
+     *
      * @return WarSeries_Classic, WarSeries_BO1/3/5 или WarSeries_Unknown.
      */
     public native WarSeriesMode LastWarMatchFormat();
@@ -383,48 +408,56 @@ methodmap DonutMatch < Handle
     /**
      * Получает текущий счёт матча.
      *
-     * @param scoreT На выходе — счёт террористов.
-     * @param scoreCT На выходе — счёт спецназа.
+     * @param scoreT счёт террористов.
+     * @param scoreCT счёт спецназа.
      */
     public native void GetScore(int &scoreT, int &scoreCT);
     /**
      * Принудительно запускает матч, если состав и состояние позволяют это сделать.
+     *
      * @param delay Задержка перед началом live после подтверждения готовности; -1 использует donut_restart_delay.
      * @return true, если запуск принят; иначе false.
      * @note Готовность игроков при этом принудительном запуске не проверяется.
      */
     public native bool Start(float delay = -1.0);
     /**
-     * Настраивает режим и формат состава до начала матча.
+     * Настраивает режим, размер команды и длину половины.
+     *
      * @param mode Режим: MODE_MIX или MODE_WAR.
-     * @param playersPerSide Количество игроков в каждой команде, от 1 до 5.
-     * @param roundsPerHalf Количество раундов за половину, от 1 до 30.
-     * @return true, если настройки применены; иначе false.
+     * @param playersPerSide Число игроков на сторону, от 1 до 5.
+     * @param roundsPerHalf Число раундов за сторону в основном времени, от 1 до 30.
+     * @return true при допустимых настройках и состоянии, даже если значения не изменились; иначе false.
+     * @note Доступно в State_ReadySystem, вне активной серии и голосований за формат или карты.
      */
     public native bool ConfigureMatch(GameMode mode, int playersPerSide, int roundsPerHalf);
     /**
-     * Изменяет режим работы и сохраняет остальные настройки матча.
-     * @param mode Режим: MODE_MIX или MODE_WAR.
-     * @return true, если режим изменён; иначе false.
+     * Задаёт режим, сохраняя остальные настройки матча.
+     *
+     * @param mode Новый режим: MODE_MIX или MODE_WAR.
+     * @return true, если запрос принят, включая повторную установку того же значения; иначе false.
+     * @note Настройка доступна в State_ReadySystem, вне активной серии и голосований за формат или карты.
      */
     public native bool SetMode(GameMode mode);
     /**
-     * Изменяет количество игроков в каждой команде.
-     * @param playersPerSide Количество игроков на сторону, от 1 до 5.
-     * @return true, если размер состава изменён; иначе false.
+     * Задаёт размер одной команды, сохраняя режим и длину половины.
+     *
+     * @param playersPerSide Число игроков на сторону, от 1 до 5.
+     * @return true, если запрос принят, включая повторную установку того же значения; иначе false.
+     * @note Настройка доступна в State_ReadySystem, вне активной серии и голосований за формат или карты.
      */
     public native bool SetPlayersPerSide(int playersPerSide);
     /**
-     * Запускает ножевой раунд WAR после завершения подготовки и перехода в Warmup.
-     * Для запуска должны быть назначены оба действующих капитана.
-     * @return true, если ножевой раунд запущен; иначе false.
+     * Запрашивает запуск ножевого раунда War.
+     *
+     * @return true при переходе в State_KnifeRound_WAR; это не подтверждение рестарта движком.
+     * @note Требуются State_Warmup, два подключённых капитана и завершённый либо неактивный выбор карт.
      */
     public native bool StartKnifeRound();
     /**
-     * Останавливает текущий матч и сбрасывает его состояние.
+     * Останавливает матч и сбрасывает его состояние.
      *
-     * @param reason Причина остановки, передаваемая в событие сброса.
-     * @return true, если запрос сброса обработан; результат не указывает, был ли активен матч.
+     * @param reason Читаемый текст причины сброса; у такой остановки нет отдельного ключа причины.
+     * @return true, если запрос обработан, даже когда активного матча не было; false, если сброс уже выполняется.
      */
     public native bool Stop(const char[] reason);
     /**
@@ -442,9 +475,9 @@ methodmap DonutMatch < Handle
      */
     public native int PlayersPerSide();
     /**
-     * Создаёт копию списка участников текущего состава.
+     * Возвращает снимок списка участников игрового состава.
      *
-     * @return Список индексов игроков-людей; после использования вызовите Delete().
+     * @return Независимый ArrayList индексов игроков. Вызывающий плагин должен освободить список через delete.
      */
     public native ArrayList LivePlayers();
     /**
@@ -463,18 +496,18 @@ methodmap DonutMatch < Handle
      */
     public native int Captain(int team);
     /**
-    * Возвращает число раундов текущего матча или выбранного этапа.
+     * Возвращает запланированное число раундов одного этапа, а не число раундов до победы.
      *
-     * @param overtime true — запросить число раундов овертайма.
-     * @return Число раундов для выбранного этапа.
-     * @note Во время матча возвращаются зафиксированные при старте значения; иначе — текущие значения cvar.
+     * @param overtime true — один блок овертайма; false — основное время (по умолчанию).
+     * @return Удвоенное число раундов за сторону для выбранного этапа.
+     * @note При подготовленном или активном матче берутся зафиксированные значения, иначе — текущие настройки.
      */
     public native int MaxRounds(bool overtime = false);
     /**
-    * Возвращает число раундов за сторону в основном времени.
+     * Возвращает число раундов за сторону в основном времени.
      *
      * @return Число раундов за половину (например, 15 для MR15 или 12 для MR12).
-     * @note Во время матча возвращается значение, зафиксированное при старте; иначе — текущее значение cvar.
+     * @note Во время матча возвращается значение, зафиксированное при старте; иначе — текущее значение консольной переменной.
      */
     public native int RoundsPerHalf();
     /**
@@ -487,20 +520,20 @@ methodmap DonutMatch < Handle
      */
     public native bool SetRoundsPerHalf(int roundsPerHalf);
     /**
-     * Возвращает счёт команды на перерыве указанного этапа.
+     * Возвращает сохранённый счёт стороны на перерыве выбранного этапа.
      *
-     * @param team Команда: 2 — террористы, 3 — спецназ.
-     * @param overtime true — запросить счёт на перерыве овертайма.
-     * @return Сохранённый счёт команды на перерыве.
+     * @param team Игровая сторона: CS_TEAM_T или CS_TEAM_CT.
+     * @param overtime true — перерыв овертайма; false — перерыв основного времени (по умолчанию).
+     * @return Счёт на перерыве либо 0, если значение ещё не записано или сторона недопустима.
      */
     public native int HalftimeScore(int team, bool overtime = false);
     /**
-     * Копирует название команды в буфер.
+     * Копирует текущее название игровой стороны в буфер.
      *
-     * @param team Команда: 2 — террористы, 3 — спецназ.
-     * @param buffer Буфер, в который будет записано название.
-     * @param size Размер буфера в ячейках.
-     * @return true при успешном копировании; иначе false.
+     * @param team Игровая сторона: CS_TEAM_T или CS_TEAM_CT.
+     * @param buffer Буфер для названия.
+     * @param size Размер буфера в ячейках, включая завершающий нуль.
+     * @return true, если скопировано полное название; false при недопустимой стороне или недостаточном буфере.
      */
     public native bool TeamName(int team, char[] buffer, int size);
     /**
@@ -522,16 +555,16 @@ methodmap DonutMatch < Handle
      */
     public native int TeamScore(int team);
     /**
-     * Создаёт копию списка подключённых игроков указанной команды.
+     * Создаёт снимок подключённых игроков указанной стороны, включая игроков вне состава.
      *
-     * @param team Команда: 2 — террористы, 3 — спецназ.
-     * @return Список индексов подключённых игроков-людей; после использования вызовите Delete().
+     * @param team Игровая сторона: CS_TEAM_T или CS_TEAM_CT.
+     * @return ArrayList индексов игроков-людей; при недопустимой стороне список пуст. Освободите список через delete.
      */
     public native ArrayList TeamPlayers(int team);
     /**
-     * Создаёт копию очереди игроков-наблюдателей, не входящих в подготовленный или активный состав.
+     * Создаёт снимок списка наблюдателей, не входящих в подготовленный или игровой состав.
      *
-     * @return Список индексов подключённых игроков-людей; после использования вызовите Delete().
+     * @return ArrayList индексов игроков-людей; может быть пустым. Освободите список через delete.
      */
     public native ArrayList QueuedPlayers();
     /**
@@ -558,9 +591,9 @@ methodmap DonutMatch < Handle
     /**
      * Получает текущее состояние голосования за овертайм.
      *
-     * @param yesVotes На выходе — количество голосов «Да».
-     * @param noVotes На выходе — количество голосов «Нет».
-     * @param eligibleVotes На выходе — число допущенных к голосованию игроков.
+     * @param yesVotes количество голосов «Да».
+     * @param noVotes количество голосов «Нет».
+     * @param eligibleVotes число допущенных к голосованию игроков.
      * @return true, если голосование активно; иначе false. Счётчики заполняются в любом случае.
      */
     public native bool GetOvertimeVote(int &yesVotes, int &noVotes, int &eligibleVotes);
@@ -623,8 +656,8 @@ methodmap DonutMatch < Handle
     /**
      * Получает итоговый счёт последнего матча.
      *
-     * @param scoreT На выходе — счёт террористов.
-     * @param scoreCT На выходе — счёт спецназа.
+     * @param scoreT счёт террористов.
+     * @param scoreCT счёт спецназа.
      * @note Если завершённого матча ещё не было, оба значения равны 0; проверяйте HasLastMatch().
      */
     public native void GetLastMatchScore(int &scoreT, int &scoreCT);
@@ -639,80 +672,96 @@ methodmap DonutMatch < Handle
     public native bool LastTeamName(int team, char[] buffer, int size);
     /**
      * Возвращает формат активной серии или следующий формат War, если серия неактивна.
-     * 
+     *
      * @return WarSeries_Classic по умолчанию, либо WarSeries_BO1, WarSeries_BO3 или WarSeries_BO5.
      * @note Не определяет формат выбранного матча War; для этого используйте WarMatchFormat().
      */
     public native WarSeriesMode WarSeriesMode();
     /**
      * Проверяет, активна ли серия War, включая veto и переходы между картами.
+     *
      * @return true, если серия активна; иначе false.
      */
     public native bool IsWarSeriesActive();
     /**
      * Возвращает количество выигранных карт указанной команды.
+     *
      * @param team Команда серии: WarSeries_TeamA или WarSeries_TeamB.
      * @return Количество побед команды.
      */
     public native int WarSeriesWins(WarSeriesTeam team);
     /**
-     * Возвращает число победных карт, необходимое для завершения серии.
-     * @return Требуемое число побед.
+     * Возвращает число побед на картах, достаточное для досрочного завершения серии.
+     *
+     * @return Для активной серии — её порог побед; иначе порог заданного формата: 2 для BO3, 3 для BO5, 1 в остальных случаях.
+     * @note После последней карты серия завершается независимо от того, достигнут ли порог.
      */
     public native int WarSeriesMapsToWin();
     /**
-     * Возвращает нулевой индекс текущей карты серии.
-     * @return Индекс карты в серии.
+     * Возвращает позицию текущей карты в утверждённом порядке серии.
+     *
+     * @return Индекс карты с нуля; 0 также возвращается, если серия неактивна. Для проверки используйте IsWarSeriesActive().
      */
     public native int WarSeriesMapIndex();
     /**
      * Возвращает действие текущего шага выбора карт.
+     *
      * @return WarVeto_Ban, WarVeto_Pick или WarVeto_None, если выбор не активен.
      */
     public native WarVetoAction CurrentWarVetoAction();
     /**
      * Возвращает команду серии, чей ход в выборе карт.
+     *
      * @return WarSeries_TeamA, WarSeries_TeamB или WarSeries_None, если выбор не активен.
      */
     public native WarSeriesTeam CurrentWarVetoTeam();
     /**
-     * Возвращает индекс капитана, который должен сделать текущий выбор.
-     * @return Индекс клиента или 0, если выбор не активен.
+     * Возвращает индекс капитана, которому разрешён текущий ход выбора карт.
+     *
+     * @return Индекс подключённого капитана; 0, если ход не открыт, капитан отключился или выбор карт неактивен.
      */
     public native int CurrentWarVetoCaptain();
     /**
-     * Возвращает текущий номер шага veto и общее число шагов.
-     * @param step На выходе — номер шага, начиная с 1; 0, если veto неактивно.
-     * @param stepCount На выходе — общее число шагов.
+     * Записывает номер шага выбора карт и общее число шагов.
+     *
+     * @param step Номер шага с единицы; 0, если выбор карт неактивен.
+     * @param stepCount Число предусмотренных шагов; 0, если выбор карт неактивен.
+     * @note Между ходами может быть указан следующий шаг, у которого ещё нет действующего капитана.
      */
     public native void GetWarVetoProgress(int &step, int &stepCount);
     /**
      * Создаёт копию проверенного исходного пула карт серии.
-     * @return ArrayList названий карт; после использования вызовите Delete().
+     *
+     * @return Независимый ArrayList названий карт; освободите список через delete.
      */
     public native ArrayList WarSeriesMapPool();
     /**
      * Создаёт копию карт, доступных для текущего veto.
-     * @return ArrayList названий карт; после использования вызовите Delete().
+     *
+     * @return Независимый ArrayList названий карт; освободите список через delete.
      */
     public native ArrayList WarSeriesAvailableMaps();
     /**
      * Создаёт копию забаненных карт серии.
-     * @return ArrayList названий карт; после использования вызовите Delete().
+     *
+     * @return Независимый ArrayList названий карт; освободите список через delete.
      */
     public native ArrayList WarSeriesBannedMaps();
     /**
      * Создаёт копию карт, выбранных капитанами, в порядке выбора.
-     * @return ArrayList названий карт; после использования вызовите Delete().
+     *
+     * @return Независимый ArrayList названий карт; освободите список через delete.
      */
     public native ArrayList WarSeriesPickedMaps();
     /**
      * Создаёт копию полного порядка карт серии после завершения veto.
-     * @return ArrayList названий карт; до завершения veto список может быть пустым; после использования вызовите Delete().
+     *
+     * @return Независимый ArrayList названий карт; до завершения veto список может быть пустым; освободите список через delete.
      */
     public native ArrayList WarSeriesMaps();
     /**
      * Задаёт формат следующей серии War и пропускает голосование капитанов за формат.
+     *
      * @param mode Формат: WarSeries_Classic, WarSeries_BO1, WarSeries_BO3 или WarSeries_BO5.
      * @return true, если формат принят; иначе false.
      * @note Настройка доступна до начала серии и вне голосования за формат.
@@ -720,6 +769,7 @@ methodmap DonutMatch < Handle
     public native bool SetWarSeriesMode(WarSeriesMode mode);
     /**
      * Задаёт строку пула карт для следующей серии War.
+     *
      * @param mapPool Список названий карт через запятую.
      * @return true, если строка принята; иначе false.
      * @note Изменение запрещено во время активной серии.
@@ -727,21 +777,24 @@ methodmap DonutMatch < Handle
     public native bool SetWarSeriesMapPool(const char[] mapPool);
     /**
      * Задаёт точный порядок карт следующей серии.
+     *
      * @param maps Список валидных уникальных карт: 1 карта для BO1, 3 для BO3 или 5 для BO5.
      * @return true, если список принят; иначе false.
      */
     public native bool SetWarSeriesMapOrder(ArrayList maps);
     /**
      * Возвращает игровую сторону команды серии на текущей карте.
+     *
      * @param team Команда серии: WarSeries_TeamA или WarSeries_TeamB.
      * @return CS_TEAM_T или CS_TEAM_CT; CS_TEAM_NONE, если серия или сторона не определена.
      */
     public native int WarSeriesSide(WarSeriesTeam team);
     /**
-     * Принимает veto-выбор текущего капитана для доступной карты.
-     * @param client Индекс подключённого капитана, которому принадлежит текущий ход.
-     * @param mapName Название карты из списка доступных карт.
-     * @return true, если выбор принят; иначе false.
+     * Передаёт выбор или бан карты от текущего капитана.
+     *
+     * @param client Индекс подключённого капитана с открытым ходом.
+     * @param mapName Название карты из списка доступных.
+     * @return true, если действие принято; false, если ход закрыт, карту нельзя выбрать или ход принадлежит другому капитану.
      */
     public native bool ChooseWarVetoMap(int client, const char[] mapName);
     /**
@@ -832,6 +885,7 @@ methodmap MatchPlayer < Handle
     public native bool AssignToTeam(int team);
     /**
      * Переводит игрока за указанную сторону WAR через API DonutMatch.
+     *
      * @param team Команда: CS_TEAM_T, CS_TEAM_CT или CS_TEAM_SPECTATOR.
      * @return true, если переход выполнен или игрок уже находится в этой команде; иначе false.
      * @note Перевод доступен в ReadySystem, Warmup, Live и Overtime; во время переходных состояний он отклоняется.
@@ -868,8 +922,8 @@ methodmap MatchPlayer < Handle
      * Копирует текущее имя игрока в буфер.
      *
      * @param buffer Буфер для имени.
-     * @param size Размер буфера в ячейках.
-     * @return true, если имя получено и скопировано; иначе false.
+     * @param size Размер буфера в ячейках, включая завершающий нуль; требуется не менее двух ячеек.
+     * @return true, если имя скопировано, в том числе с обрезанием; false при недействительном игроке или буфере.
      */
     public native bool Name(char[] buffer, int size);
     /**
@@ -947,9 +1001,9 @@ methodmap MatchDraft < Handle
      */
     public native MatchPlayer CurrentPicker();
     /**
-     * Создаёт копию списка кандидатов драфта.
+     * Создаёт снимок списка кандидатов текущего драфта.
      *
-    * @return Список индексов игроков; после использования вызовите Delete(). При неактивном драфте список пуст.
+     * @return Независимый ArrayList индексов игроков; при неактивном драфте пуст. Освободите список через delete.
      */
     public native ArrayList Candidates();
     /**

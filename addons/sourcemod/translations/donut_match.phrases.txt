@@ -937,8 +937,8 @@
     }
     "WarSeriesMapTie"
     {
-        "en" "{green}[DonutMatch]{white} The series map ended in a tie and will be replayed."
-        "ru" "{green}[DonutMatch]{white} Ничья на карте серии, карта будет переиграна."
+        "en" "{green}[DonutMatch]{white} The map ended in a draw. Neither team gets a map win."
+        "ru" "{green}[DonutMatch]{white} Карта завершилась вничью. Ни одна команда не получает победу за карту."
     }
     "WarSeriesScore"
     {
@@ -961,6 +961,11 @@
         #format "{1:s}"
         "en" "{green}[DonutMatch]{white} The series is over. {1} won."
         "ru" "{green}[DonutMatch]{white} Серия завершена. Победила команда {1}."
+    }
+    "WarSeriesDraw"
+    {
+        "en" "{green}[DonutMatch]{white} The series ended in a draw."
+        "ru" "{green}[DonutMatch]{white} Серия завершилась вничью."
     }
     "WarVetoPickTurn"
     {
